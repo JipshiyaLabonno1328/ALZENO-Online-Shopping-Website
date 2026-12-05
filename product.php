@@ -1,8 +1,12 @@
 
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once "config.php";
 
-$id = (int)($_GET['id'] ?? 0);
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 $stmt = $pdo->prepare("SELECT * FROM products WHERE id = ?");
 $stmt->execute([$id]);
@@ -14,24 +18,26 @@ if (!$product) {
 
 if (isset($_POST['add_to_cart'])) {
     $_SESSION['cart'][$id] = ($_SESSION['cart'][$id] ?? 0) + 1;
+
     header("Location: cart.php");
     exit;
 }
 ?>
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Product Details | ALZENO</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="script.js"></script>
 
 <body>
 
 <header>
     <div class="logo">ALZENO</div>
+
     <nav>
         <a href="index.php">Home</a>
         <a href="products.php">Shop</a>
@@ -40,19 +46,35 @@ if (isset($_POST['add_to_cart'])) {
 </header>
 
 <section class="categories">
+
     <div class="product-card">
-        <img src="<?php echo htmlspecialchars($product['image']); ?>" alt="Product">
+
+        <img
+            src="images/<?php echo htmlspecialchars($product['image']); ?>"
+            alt="<?php echo htmlspecialchars($product['name']); ?>"
+            class="product-image"
+        >
+
         <h2><?php echo htmlspecialchars($product['name']); ?></h2>
-        <p><?php echo htmlspecialchars($product['description']); ?></p>
+
+        <p><?php echo htmlspecialchars($product['description'] ?? ''); ?></p>
+
         <h3>৳<?php echo number_format($product['price'], 2); ?></h3>
 
         <form method="POST">
-            <button class="action-btn" type="submit" name="add_to_cart">
+            <button
+                class="action-btn"
+                type="submit"
+                name="add_to_cart"
+            >
                 Add to Cart
             </button>
         </form>
+
     </div>
+
 </section>
 
 </body>
 </html>
+

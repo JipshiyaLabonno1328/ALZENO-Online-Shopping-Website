@@ -9,14 +9,14 @@ $dbname = "alzeno_db";
 
 try {
     $pdo = new PDO(
-        "mysql:host=$host;charset=utf8mb4",
+        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
         $user,
         $password,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+        ]
     );
-
-    $pdo->exec("CREATE DATABASE IF NOT EXISTS `$dbname`");
-    $pdo->exec("USE `$dbname`");
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS products (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -44,6 +44,21 @@ try {
         order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
+    $columns = $pdo->query("SHOW COLUMNS FROM orders")
+                   ->fetchAll(PDO::FETCH_COLUMN);
+
+    if (!in_array("customer_name", $columns)) {
+        $pdo->exec("ALTER TABLE orders ADD customer_name VARCHAR(100)");
+    }
+
+    if (!in_array("phone", $columns)) {
+        $pdo->exec("ALTER TABLE orders ADD phone VARCHAR(30)");
+    }
+
+    if (!in_array("address", $columns)) {
+        $pdo->exec("ALTER TABLE orders ADD address TEXT");
+    }
+
     $count = $pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
 
     if ($count == 0) {
@@ -55,8 +70,9 @@ try {
         ];
 
         $stmt = $pdo->prepare(
-            "INSERT INTO products (name, description, price, image, category)
-             VALUES (?, ?, ?, ?, ?)"
+            "INSERT INTO products
+            (name, description, price, image, category)
+            VALUES (?, ?, ?, ?, ?)"
         );
 
         foreach ($products as $product) {
