@@ -1,5 +1,6 @@
 
 <?php
+
 require_once "config.php";
 require_once "mailer.php";
 require_once __DIR__ . "/vendor/autoload.php";
@@ -360,22 +361,37 @@ if ($orderPlaced) {
 
         $pdfContent = $dompdf->output();
 
-        // Save PDF to computer
+        // Save PDF locally
         if (file_put_contents($pdfPath, $pdfContent) === false) {
             throw new Exception("PDF file could not be saved.");
         }
 
-        // Send invoice to Admin
+        // 8. Send notification to Admin WITHOUT PDF attachment
         $adminSent = false;
 
         try {
 
+            $adminMessage = "
+                <h2>New ALZENO Order Received!</h2>
+
+                <p><strong>Order ID:</strong> #$orderId</p>
+                <p><strong>Customer:</strong> $safeName</p>
+                <p><strong>Email:</strong> $safeEmail</p>
+                <p><strong>Phone:</strong> $safePhone</p>
+                <p><strong>Address:</strong> $safeAddress</p>
+
+                <p><strong>Total Amount:</strong> BDT " .
+                number_format($total, 2) . "</p>
+
+                <p>Please log in to your ALZENO Admin Dashboard
+                to manage this order and view its invoice.</p>
+            ";
+
             $adminSent = sendEmail(
                 'jipshiya@gmail.com',
                 'ALZENO Admin',
-                'New Order Invoice - #' . $orderId,
-                '<p>A new order has been received. Please find the invoice attached.</p>',
-                $pdfPath
+                'New Order Notification - #' . $orderId,
+                $adminMessage
             );
 
         } catch (Throwable $e) {
@@ -383,7 +399,7 @@ if ($orderPlaced) {
             error_log("ALZENO ADMIN EMAIL ERROR: " . $e->getMessage());
         }
 
-        // Send invoice to Customer
+        // 9. Send invoice PDF to Customer
         $customerSent = false;
 
         if (!empty($customer['email'])) {
@@ -404,18 +420,18 @@ if ($orderPlaced) {
             }
         }
 
-        // Email status
+        // 10. Email status
         if ($adminSent && $customerSent) {
 
-            $emailStatus = "Invoice sent to both Gmail accounts successfully!";
+            $emailStatus = "Admin notification sent and customer invoice emailed successfully!";
 
         } elseif ($adminSent) {
 
-            $emailStatus = "Admin invoice sent. Customer email could not be sent.";
+            $emailStatus = "Admin notification sent. Customer invoice email failed.";
 
         } elseif ($customerSent) {
 
-            $emailStatus = "Customer invoice sent. Admin email could not be sent.";
+            $emailStatus = "Customer invoice sent. Admin notification failed.";
 
         } else {
 

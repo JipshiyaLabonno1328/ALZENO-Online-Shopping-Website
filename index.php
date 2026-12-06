@@ -264,6 +264,14 @@ $userName = $_SESSION['user_name'] ?? '';
                 <a href="register.php">Create Account</a>
             </div>
 
+
+            <!-- ADMINISTRATION -->
+            <div class="footer-links">
+                <h3>Administration</h3>
+
+                <a href="admin_login.php">Admin Login</a>
+            </div>
+
         </div>
 
         <div class="footer-bottom">
@@ -278,4 +286,5 @@ $userName = $_SESSION['user_name'] ?? '';
 
 </body>
 </html>
+
 
